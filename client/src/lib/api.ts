@@ -1,33 +1,17 @@
 import type { Note, NoteInput, Tag, User, Attachment } from '../types';
 
-const TOKEN_KEY = 'keepsake_token';
-
-export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
-}
-
-export function setToken(token: string) {
-  localStorage.setItem(TOKEN_KEY, token);
-}
-
-export function clearToken() {
-  localStorage.removeItem(TOKEN_KEY);
-}
-
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = getToken();
+async function request<T>(path: string, init: RequestInit & { silent?: boolean } = {}): Promise<T> {
+  const { silent, ...fetchInit } = init;
   const headers: Record<string, string> = {
-    ...(init.headers as Record<string, string> | undefined),
+    ...(fetchInit.headers as Record<string, string> | undefined),
   };
-  if (init.body && !(init.body instanceof FormData)) {
+  if (fetchInit.body && !(fetchInit.body instanceof FormData)) {
     headers['Content-Type'] = 'application/json';
   }
-  if (token) headers.Authorization = `Bearer ${token}`;
 
-  const res = await fetch(path, { ...init, headers });
+  const res = await fetch(path, { ...fetchInit, headers, credentials: 'include' });
   if (res.status === 401) {
-    clearToken();
-    window.location.href = '/login';
+    if (!silent) window.location.href = '/login';
     throw new Error('Unauthorized');
   }
   if (!res.ok) {
@@ -39,7 +23,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const api = {
-  me: () => request<User>('/api/auth/me'),
+  me: () => request<User>('/api/auth/me', { silent: true }),
+
+  logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
 
   listNotes: (opts: { archived?: boolean; q?: string } = {}) => {
     const params = new URLSearchParams();

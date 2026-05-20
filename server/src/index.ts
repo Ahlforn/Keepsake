@@ -4,6 +4,7 @@ import cors from 'cors';
 import compression from 'compression';
 import session from 'express-session';
 import connectPgSimple from 'connect-pg-simple';
+import cookieParser from 'cookie-parser';
 import { Pool } from 'pg';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
@@ -11,7 +12,8 @@ import passport from './lib/passport.js';
 import authRoutes from './routes/auth.js';
 import notesRoutes from './routes/notes.js';
 import tagsRoutes from './routes/tags.js';
-import attachmentsRoutes from './routes/attachments.js';
+import attachmentsRoutes, { serveUpload, UPLOAD_DIR } from './routes/attachments.js';
+import { requireAuth, type AuthedRequest } from './middleware/auth.js';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 4000;
@@ -27,6 +29,8 @@ if (process.env.CORS_ORIGIN) {
 }
 
 app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
+
 const PgSession = connectPgSimple(session);
 
 app.use(
@@ -44,8 +48,10 @@ app.use(
 app.use(passport.initialize());
 app.use(passport.session());
 
-// Static uploads
-app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
+// Authenticated upload serving — ownership-checked per request
+app.get('/uploads/:filename', requireAuth, (req, res) => {
+  serveUpload(req as AuthedRequest, res);
+});
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
@@ -79,7 +85,8 @@ app.get('*', (req, res, next) => {
 // Error handler
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err);
-  res.status(500).json({ error: err.message || 'Server error' });
+  const msg = process.env.NODE_ENV === 'production' ? 'Internal server error' : err.message;
+  res.status(500).json({ error: msg || 'Server error' });
 });
 
 app.listen(PORT, () => {
