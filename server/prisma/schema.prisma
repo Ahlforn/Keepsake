@@ -8,14 +8,15 @@ datasource db {
 }
 
 model User {
-  id          String   @id @default(cuid())
-  githubId    String   @unique
-  username    String
-  email       String?
-  avatarUrl   String?
-  createdAt   DateTime @default(now())
-  notes       Note[]
-  tags        Tag[]
+  id           String   @id @default(cuid())
+  githubId     String   @unique
+  username     String
+  email        String?
+  avatarUrl    String?
+  tokenVersion Int      @default(0)
+  createdAt    DateTime @default(now())
+  notes        Note[]
+  tags         Tag[]
 }
 
 model Note {

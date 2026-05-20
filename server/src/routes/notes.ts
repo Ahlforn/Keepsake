@@ -9,7 +9,7 @@ router.use(requireAuth);
 const NoteInput = z.object({
   title: z.string().max(500).optional(),
   content: z.string().optional(),
-  color: z.string().max(32).optional(),
+  color: z.enum(['default', 'rose', 'amber', 'sage', 'sky', 'lilac', 'stone']).optional(),
   pinned: z.boolean().optional(),
   archived: z.boolean().optional(),
   tags: z.array(z.string().min(1).max(64)).optional(),

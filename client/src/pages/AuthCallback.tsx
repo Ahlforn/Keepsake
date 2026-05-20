@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { setToken } from '../lib/api';
 import { useAuth } from '../hooks/useAuth';
 
 export default function AuthCallback() {
@@ -8,15 +7,7 @@ export default function AuthCallback() {
   const { refresh } = useAuth();
 
   useEffect(() => {
-    const hash = window.location.hash.slice(1);
-    const params = new URLSearchParams(hash);
-    const token = params.get('token');
-    if (token) {
-      setToken(token);
-      refresh().then(() => navigate('/', { replace: true }));
-    } else {
-      navigate('/login', { replace: true });
-    }
+    refresh().then(() => navigate('/', { replace: true }));
   }, [navigate, refresh]);
 
   return (

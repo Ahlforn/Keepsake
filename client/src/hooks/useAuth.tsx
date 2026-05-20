@@ -1,11 +1,11 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { api, getToken, clearToken } from '../lib/api';
+import { api } from '../lib/api';
 import type { User } from '../types';
 
 interface AuthCtx {
   user: User | null;
   loading: boolean;
-  logout: () => void;
+  logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }
 
@@ -16,11 +16,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const refresh = async () => {
-    if (!getToken()) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
     try {
       const u = await api.me();
       setUser(u);
@@ -35,8 +30,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refresh();
   }, []);
 
-  const logout = () => {
-    clearToken();
+  const logout = async () => {
+    try {
+      await api.logout();
+    } catch {
+      // best-effort; clear locally regardless
+    }
     setUser(null);
     window.location.href = '/login';
   };
