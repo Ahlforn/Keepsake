@@ -8,7 +8,7 @@ services:
     volumes:
       - ../data/postgres:/var/lib/postgresql/data
     networks:
-      - traefik-public
+      - internal
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 10s
@@ -40,12 +40,15 @@ services:
     volumes:
       - ../data/keepsake/uploads:/app/uploads
     networks:
-      - traefik-public
+      - public
+      - internal
     depends_on:
       db:
         condition: service_healthy
     restart: unless-stopped
 
 networks:
-  traefik-public:
+  public:
+    external: true
+  internal:
     external: true

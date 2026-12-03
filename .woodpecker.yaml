@@ -1,0 +1,45 @@
+when:
+  - event: pull_request
+  - event: push
+    branch: master
+
+concurrency: 1
+
+# Full history: the deploy step fetches the commit from this clone.
+clone:
+  - name: git
+    image: woodpeckerci/plugin-git
+    settings:
+      partial: false
+      depth: 0
+
+# The build commands match server/Dockerfile. The full image, unlike -slim,
+# already has the openssl that Prisma needs.
+steps:
+  - name: check-client
+    image: node:20-bookworm
+    commands:
+      - cd client
+      - npm ci
+      - npm run build
+
+  - name: check-server
+    image: node:20-bookworm
+    commands:
+      - cd server
+      - npm ci
+      - npx prisma generate
+      - npm run build
+
+  # Needs the repository to be Trusted in Woodpecker (host volumes).
+  - name: deploy
+    image: docker:29-cli
+    commands:
+      - sh /deploy.sh /home/hiromi/docker/Keepsake
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /home/hiromi/docker/woodpecker/deploy.sh:/deploy.sh:ro
+      - /home/hiromi/docker/Keepsake:/home/hiromi/docker/Keepsake
+    when:
+      - event: push
+        branch: master
